@@ -1,0 +1,557 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\Cn}{\mathsf{C}_n}
+\newcommand{\calD}{\mathcal{D}}
+\newcommand{\calF}{\mathcal{F}}
+\newcommand{\calP}{\mathcal{P}}
+
+\title{\textbf{Multi-Degree Telescoping Perspective Barriers and Improved Explicit Poincar\'e and KLS Constants for Isotropic Log-Concave Measures}}
+
+\author{
+  Lluis Eriksson\\
+  \small Independent Researcher, \"Ostersund, Sweden\\
+  \small \texttt{editor@airr.science}
+}
+
+\date{December 11, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We introduce a \emph{multi-degree telescoping perspective barrier} for the Appell-energy variational method of Balasubramanian and Kasiviswanathan (\texttt{arXiv:2610.07728v3}, 2026), which proposed the first explicit dimension-free Poincar\'e bound $C_P(\mu)\le 25$ (and inverse Cheeger KLS bound $C_{20c}\le 5\sqrt{\pi}\approx 8.86227$) for all isotropic log-concave probability measures $\mu$ on $\R^n$.
+Whereas a one-step perspective barrier $\phi(E_{j-1}/(h_{j-1}g))$ faces an intrinsic asymptotic floor $K_{\mathrm{1\text{-}step}}^* = \min_{\beta\in(0,1)} \frac{A_\beta}{\beta}(A_\beta/2)^{2/(A_\beta-2)} \approx 20.0819$ in the zero-remainder limit (certified at $K=223/10=22.30$ in~\cite{BalasubramanianKasiviswanathan2026}), replacing $E_{j-1}/h_{j-1}$ by a multi-degree convex combination $Y_k = \sum_{m=m_{\mathrm{bot}}}^k \alpha_m (E_m/h_m)$ preserves exact affine invariance, polynomial reduction to $\calP_{\le j}$, perspective concavity under the measure-tilt operator $\calD$ (with $\calD g = 0$), and \emph{exact simultaneous all-degree terminal cumulant cancellation} under the single linear test-function perturbation $f_t = f_* + t\ell_{B_1}$ (whose $g$-variation $\dot g = 2|B_1|^2$ accounts precisely for the $+2$ terms across all active degrees). Within the geometric-weight, linear-barrier, zero-remainder ansatz, inter-degree telescoping lowers the optimal growth constant to the exact closed-form value $K_{\mathrm{multi}}^* = \min_{\beta\in(0,1)} \frac{4}{\beta(1-\beta)} = 16$ (uniquely attained at $\beta = 1/2$, $\lambda = 3/4$).
+
+Combining this variational criterion with (i)~exact $\sqrt{y_{j-1}}$ top-degree remainder retention and degree-$3$ concave polynomial inverse barriers certified by exact rational Bernstein arithmetic for $d\in\{3,4,5,6\}$, (ii)~exact-$\Q$ multi-degree telescoping certificates for $d\in\{7,\dots,100\}$ locked onto an exact geometric envelope at $d_1=76$, (iii)~a uniform all-$d\ge 101$ infinite-tail theorem establishing $c_d^2 \le \frac{71}{40}(\frac{448}{25})^{d-2}$ for all $d\ge 3$ ($K_{\mathrm{tail}}=448/25=17.92$, $-19.64\%$), and (iv)~a $99$-step conservative rational Lyapunov operator induction with monotone tail energy invariant, we prove—explicitly conditional on the unrefereed analytic variation and operator-comparison framework of~\cite{BalasubramanianKasiviswanathan2026} (and Klartag's Cheeger--Poincar\'e inequality~\cite{Klartag2023} for $C_{20c}$):
+\[
+  \|J\|_{\op}^2 \le \frac{79}{4} = 19.75, \qquad
+  C_P(\mu) \le \frac{83}{4} = 20.75, \qquad
+  C_{20c} \le \sqrt{\frac{83\pi}{4}} \le \frac{1009239}{125000} = 8.073912,
+\]
+improving the standing explicit bounds by $-17.71\%$, $-17.00\%$, and $-8.90\%$. We further prove an unconditional weighted-shift sharpness theorem showing that the discrete Lyapunov recurrence is algebraically exact, and independently verify the entire four-block certificate via both an AST-audited zero-float Python verifier ($0$ floats, $12/12$ adversarial tests) and a standalone \texttt{Init}-only Lean~4.36.0 formalization ($15$ theorems, $0$ warnings, $0$ \texttt{sorryAx}, $0$ \texttt{Lean.ofReduceBool}).
+\end{abstract}
+
+\section{Introduction}
+
+Let $\Cn$ denote the class of isotropic log-concave probability measures on $\R^n$: Borel probability measures $\mu$ with log-concave density (with respect to Lebesgue measure on their affine support) satisfying $\int x\,d\mu(x)=0$ and $\int x x^\top\,d\mu(x)=I_n$. The Poincar\'e constant $C_P(\mu)$ and inverse Cheeger isoperimetric constant $\psi_\mu = h_\mu^{-1}$ are defined by
+\[
+  C_P(\mu) := \sup_{f} \frac{\Var_\mu(f)}{\int |\nabla f|^2\,d\mu},
+  \qquad
+  \psi_\mu := \sup_{A} \frac{\min(\mu(A),1-\mu(A))}{\mu^+(\partial A)},
+\]
+where $f$ ranges over non-constant locally Lipschitz functions with finite gradient energy, and $\mu^+(\partial A) := \liminf_{\varepsilon\to 0^+} \frac{\mu(A^\varepsilon) - \mu(A)}{\varepsilon}$ denotes the standard Euclidean Minkowski boundary measure ($A^\varepsilon = \{x\in\R^n : \operatorname{dist}(x,A) < \varepsilon\}$). The Kannan--Lov\'asz--Simonovits (KLS) conjecture~\cite{KannanLovaszSimonovits1995} asks whether $\sup_{n\ge 1}\sup_{\mu\in\Cn} C_P(\mu)$ and $C_{20c} := \sup_{n\ge 1}\sup_{\mu\in\Cn} \psi_\mu$ are finite universal constants independent of $n$. Following breakthroughs via stochastic localization~\cite{Eldan2013,Chen2021,KlartagLehec2022,Klartag2023} and Cheeger--Poincar\'e equivalence~\cite{Buser1982,Bobkov1999,Ledoux2004,Milman2009}, Balasubramanian and Kasiviswanathan~\cite{BalasubramanianKasiviswanathan2026} introduced a static variational method based on Appell cumulant-perturbation energies and centered integration operators, obtaining the first explicit dimension-free bound $C_P(\mu)\le 25$ (via $\|J\|_{\op}^2\le 24$ and Appell geometric growth constant $K=223/10=22.30$). Combined with Klartag's Cheeger--Poincar\'e comparison $\psi_\mu^2 \le \pi C_P(\mu)$~\cite[Eq.~(1.4)]{Klartag2023} (valid for every log-concave probability measure $\mu$ on $\R^n$ with finite $C_P(\mu)$ under the Euclidean Minkowski normalization above), this yielded $C_{20c}\le 5\sqrt{\pi}\approx 8.86227$.
+
+\subsection{Explicit Dependency Scoping and Contributions}
+
+Because~\cite{BalasubramanianKasiviswanathan2026} is a recent unrefereed preprint (\texttt{arXiv:2610.07728v3}) whose main theorem would itself resolve the KLS conjecture, we maintain a strict separation between \emph{unconditional} results proved in full here and \emph{conditional} consequences that rely on~\cite{BalasubramanianKasiviswanathan2026}:
+
+\begin{itemize}
+  \item \textbf{Imported analytic axioms (from~\cite{BalasubramanianKasiviswanathan2026}):} We import verbatim the Appell tensor definition $B_m^\mu(f)$, the compactness and moment-continuity lemma for isotropic log-concave laws in fixed dimension $n$, the second-order measure-perturbation operator $\calD$ along $(\theta,s)$-tilts with $\calD g = 0$ for $g(\mu,f) := \|f\|_{2,\mu}^2$, the base bounds $h_1=1$ and $h_2=8$, the upper and adjustable curvature-variation inequalities for $\calD E_j$ and $\calD E_m$ (with $A_\beta = \frac{4}{1-\beta}-2$), and the centered integration operator comparison $J^*J\preceq g_a(JJ^*+LL^*)$ ($g_a(t)=t/(1+at)$ for regular isotropic laws with $D^2V\succeq aI$, $a>0$), $\|J^m L\|_{\op}^2\le h_{m+1}/((m+1)!)^2$, and $C_P(\mu)\le 1+\|J\|_{\op}^2$ together with regular approximation as $a\to 0^+$. All concrete bounds on $E_d$, $\|J\|_{\op}^2$, $C_P(\mu)$, and $C_{20c}$ (Corollaries~\ref{cor:appell-bounds} and~\ref{cor:main-bounds}) are rigorously conditional on these imported inequalities (and on~\cite[Eq.~(1.4)]{Klartag2023} for $C_{20c}$).
+  \item \textbf{Self-contained mathematical contributions proved here:}
+  \begin{enumerate}
+    \item \emph{Multi-degree telescoping perspective barrier (Theorem~\ref{thm:multidegree-barrier}):} Given the Appell variation identities of Section~\ref{sec:preliminaries}, we prove line-by-line that replacing $E_k/h_k$ by any convex combination $Y_k = \sum_{m=m_{\mathrm{bot}}}^k \alpha_m (E_m/h_m)$ preserves exact affine invariance, reduction to $\calP_{\le j}$, the perspective $\calD$-chain rule (accounting explicitly for $\nabla_\theta g$ and $\calD g = 0$), and \emph{simultaneous all-degree terminal cumulant cancellation} from the single scalar stationarity equation $\left.\frac{d}{dt}\right|_{t=0}\calF_j(\mu_*, f_* + t\ell_{B_1}) = 0$, including the exact $\dot g$-contribution $x(1+uq(u))\dot g$. Within the geometric-weight, linear-barrier, zero-remainder ansatz, we prove unconditionally that the optimal growth constant drops from $K_{\mathrm{1\text{-}step}}^* \approx 20.0819$ to the exact closed-form value $K_{\mathrm{multi}}^* = \min_{\beta\in(0,1)}\frac{4}{\beta(1-\beta)} = 16$ (uniquely at $\beta=1/2$, $\lambda=3/4$).
+    \item \emph{Four-block exact-$\Q$ Appell certificate (Theorem~\ref{thm:four-block-appell} and Lemma~\ref{lem:uniform-remainder}):} Using $\sqrt{y_{j-1}}$ top-degree remainder retention and Bernstein-certified cubic inverse barriers for $d\in\{3,4,5,6\}$, exact-$\Q$ telescoping certificates for $d\in\{7,\dots,100\}$ locked onto $c_m^2 = C_{\mathrm{tail}} K_{\mathrm{tail}}^{m-2}$ at $d_1=76$, and an unconditional all-degree remainder envelope lemma ($C_{\mathrm{tail}}\ge 8/9 \implies d_\ell/(\ell^2\sqrt{h_\ell})\le \frac{1}{2}r_{\mathrm{base}}$ for all $\ell\ge d_1$), we prove that the multi-degree criterion holds strictly for \emph{every} $d\ge 3$ with $K_{\mathrm{tail}} = 448/25 = 17.92$ and $C_{\mathrm{tail}} = 71/40 = 1.775$.
+    \item \emph{Multi-step conservative Lyapunov induction \& unconditional weighted-shift sharpness (Lemma~\ref{lem:lyapunov-tail}, Theorem~\ref{thm:lyapunov-cert}, Theorem~\ref{thm:weighted-shift-sharp}):} We prove an unconditional monotone tail-energy invariant $E_m$, certify a $99$-step rational lower-bound Lyapunov chain proving $\|J\|_{\op}^2\le 79/4$, $C_P(\mu)\le 83/4$, and $C_{20c}\le 1009239/125000$, and prove unconditionally via an explicit backward weighted shift and diagonal defect operator that the discrete recurrence $r_{m+1}=r_m-c_{m+1}^2/u_m$ cannot be tightened in the abstract $a\to 0^+$ setting.
+    \item \emph{Dual independent machine verification (Section~\ref{sec:verification} and Appendix~\ref{app:certificate-data}):} An AST-audited zero-float Python verifier (\texttt{src/verify\_zero\_float.py}, $12/12$ adversarial tests) and a standalone \texttt{Init}-only Lean~4.36.0 formalization (\texttt{lean/KlsPoincare.lean}, $15$ theorems, $0$ warnings, $0$ \texttt{sorryAx}, $0$ \texttt{Lean.ofReduceBool}) independently certify all algebraic lemmas and the complete Block~3 and Block~4 rational inequalities (including Machin's $\pi < 355/113$).
+  \end{enumerate}
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Comparison between the standing explicit bounds of Balasubramanian--Kasiviswanathan~\cite{BalasubramanianKasiviswanathan2026} (with Klartag~\cite[Eq.~(1.4)]{Klartag2023} for $C_{20c}$) and the exact-$\Q$ / Lean~4.36.0 bounds proved here (conditional on~\cite{BalasubramanianKasiviswanathan2026}).}
+\label{tab:summary-comparison}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Quantity & Standing~\cite{BalasubramanianKasiviswanathan2026,Klartag2023} & Exact $\Q$ & Decimal & Change \\
+\midrule
+Cubic constant $B_3 = h_3/36$ & $121/4 = 30.25$ & $\mathbf{601/20}$ & $30.0500$ & $-0.66\%$ \\
+Asymptotic Appell growth $K_{\mathrm{tail}}$ & $223/10 = 22.30$ & $\mathbf{448/25}$ & $17.9200$ & $\mathbf{-19.64\%}$ \\
+Centered integration norm $\|J\|_{\op}^2$ & $24$ & $\mathbf{79/4}$ & $19.7500$ & $\mathbf{-17.71\%}$ \\
+Poincar\'e constant $C_P(\mu)$ & $25$ & $\mathbf{83/4}$ & $20.7500$ & $\mathbf{-17.00\%}$ \\
+KLS constant $C_{20c} = \sup \psi_\mu$ & $5\sqrt{\pi}\approx 8.86227$ & $\mathbf{1009239/125000}$ & $8.073912$ & $\mathbf{-8.90\%}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Preliminaries: Imported Appell-Energy Identities}
+\label{sec:preliminaries}
+
+We record verbatim the notation and analytic identities imported from~\cite{BalasubramanianKasiviswanathan2026}. For a log-concave probability measure $\mu$ on $\R^n$ with non-degenerate covariance $\Sigma = \Cov(\mu)$ and a test function $f\in L^2(\mu)$, let $B_m^\mu(f)\in (\R^n)^{\otimes m}$ be the $m$-th Appell tensor (generated by $z\mapsto \int f(x) e^{z\cdot x}/M_\mu(z)\,d\mu(x)$, where $M_\mu(z)=\int e^{z\cdot x}\,d\mu(x)$ is the moment generating function), and define the covariance-normalized energies and $L^2(\mu)$-norm squared:
+\[
+  E_m(\mu,f) := \bigl\|(\Sigma^{-1/2})^{\otimes m} B_m^\mu(f)\bigr\|_{\HS}^2,
+  \qquad
+  g(\mu,f) := \|f\|_{2,\mu}^2 = \int f^2\,d\mu.
+\]
+For any invertible affine map $T(x)=Ax+b$ and $f_T := f\circ T^{-1}$, change of variables gives~\cite[Eq.~(6.1)]{BalasubramanianKasiviswanathan2026}:
+\begin{equation}\label{eq:affine-invariance}
+  B_m^{T_\#\mu}(f_T) = A^{\otimes m} B_m^\mu(f),
+  \qquad
+  \Cov(T_\#\mu) = A\Sigma A^\top,
+  \qquad
+  g(T_\#\mu, f_T) = g(\mu,f).
+\end{equation}
+Since $A^\top(A\Sigma A^\top)^{-1}A = \Sigma^{-1}$, every energy $E_m(\mu,f)$ and $g(\mu,f)$ is individually invariant under every invertible affine transformation $T$. Furthermore, for any linear function $\ell_b(z) := b\cdot z$ ($b\in\R^n$), the Appell generating function yields the exact identity for every order $a\ge 1$:
+\begin{equation}\label{eq:linear-cumulant}
+  B_a^\mu(\ell_b) = \kappa_{a+1}^\mu(\cdot, b),
+\end{equation}
+where $\kappa_{a+1}^\mu$ is the $(a+1)$-st cumulant tensor of $\mu$.
+
+Let $\{h_m\}_{m\ge 1}$ be positive constants with $c_m^2 := h_m/(m!)^2$ and $y_m := E_m/(h_m g)$. From~\cite{BalasubramanianKasiviswanathan2026}, the base bounds $E_1(\mu,f)\le h_1 g(\mu,f)$ ($h_1=1$, $c_1^2=1$) and $E_2(\mu,f)\le h_2 g(\mu,f)$ ($h_2=8$, $c_2^2=2$) hold for all isotropic $\mu\in\Cn$ and $f\in L^2(\mu)$. Given an isotropic pair $(\mu_*,f_*)$ with $f_*\in\calP_{\le j}$ (polynomials of degree at most $j$) and $g(\mu_*,f_*)=1$, consider the two-parameter measure perturbation $\mu_{\theta,s}$ ($\theta\in\R^n$ near $0$, $s\ge 0$ small) and second-order differential operator $\calD$ of~\cite{BalasubramanianKasiviswanathan2026}, evaluated at $(\theta,s)=(0,0)$ with $f_*$ fixed. We import the following four analytic properties from~\cite{BalasubramanianKasiviswanathan2026}:
+\begin{enumerate}
+  \item \emph{Norm annihilation:} For fixed polynomial $f_*$, $\calD g = 0$, and $\calD$ satisfies the product rule $\calD(ab) = a\,\calD b + b\,\calD a + \langle\nabla_\theta a,\nabla_\theta b\rangle$ and chain rule $\calD(\phi(u)) = \phi'(u)\calD u + \frac{1}{2}\phi''(u)|\nabla_\theta u|^2$.
+  \item \emph{Upper energy bound at degree $j$:}
+  \begin{equation}\label{eq:D-upper}
+    \calD E_j \ge -(2j^2 - j) E_j - 2\langle B_j, R_j\rangle.
+  \end{equation}
+  \item \emph{Adjustable energy bound at every degree $m\in\{2,\dots,j-1\}$:} For any $\beta\in(0,1)$ with $A_\beta := \frac{4}{1-\beta} - 2$:
+  \begin{equation}\label{eq:D-sub}
+    \calD E_m \ge \beta E_{m+1} - \bigl(A_\beta m^2 + (A_\beta - 3)m\bigr) E_m - 2\langle B_m, R_m\rangle.
+  \end{equation}
+  \item \emph{Remainder decomposition and contraction bound:} For every $\ell\ge 2$, $R_\ell = \kappa_{\ell+1}(\cdot, B_1) + R_\ell^\circ$, where $R_2^\circ = 0$ and each summand of $R_\ell^\circ$ is a one-index contraction of $\kappa_{m+1}$ with $B_r$ ($2\le m\le \ell-1$, $r=\ell-m+1$). When the induction hypothesis $E_r(\mu_*,f)\le h_r g(\mu_*,f)$ holds for all $1\le r\le \ell-1$ and $g(\mu_*,f_*)=1$, applying~\eqref{eq:linear-cumulant} to $\ell_v$ bounds each contraction by $\sqrt{h_m}\|B_r\|_{\HS} = \sqrt{h_m h_r y_r}$ (with $\binom{\ell}{m}$ terms of size $m$), yielding
+  \begin{equation}\label{eq:rem-bound}
+    \frac{\|R_\ell^\circ\|_{\HS}}{\sqrt{h_\ell}}
+    \le \sum_{r=2}^{\ell-1} w_{\ell,r}\sqrt{y_r},
+    \qquad
+    w_{\ell,r} := \binom{\ell}{\ell-r+1}\sqrt{\frac{h_{\ell-r+1} h_r}{h_\ell}}
+    = r \sqrt{\frac{c_{\ell-r+1}^2 c_r^2}{c_\ell^2}},
+  \end{equation}
+  where we used $\binom{\ell}{\ell-r+1}\frac{(\ell-r+1)!\,r!}{\ell!}=r$. Setting $d_\ell := \sum_{r=2}^{\ell-1} w_{\ell,r}$ ($d_1=d_2=0$) gives $\|R_\ell^\circ\|_{\HS}/\sqrt{h_\ell}\le d_\ell$ whenever $y_r\le 1$ for all $r<\ell$, while retaining $\sqrt{y_{\ell-1}}$ on $r=\ell-1$ gives
+  \begin{equation}\label{eq:rem-sqrt-y}
+    \frac{\|R_\ell^\circ\|_{\HS}}{\sqrt{h_\ell}} \le w_{\ell,\ell-1}\sqrt{y_{\ell-1}} + \sum_{r=2}^{\ell-2} w_{\ell,r}.
+  \end{equation}
+\end{enumerate}
+Finally, for every regular isotropic law $\mu\in\Cn$ with potential $V$ satisfying $D^2 V\succeq a I$ ($a>0$), the centered integration operator $J$ and defect operator $L$ of~\cite{BalasubramanianKasiviswanathan2026} satisfy
+\begin{equation}\label{eq:operator-commutator}
+\begin{aligned}
+  J^* J &\preceq g_a(J J^* + L L^*), & g_a(t) &:= \frac{t}{1+at}, \\
+  \|J^m L\|_{\op}^2 &\le c_{m+1}^2 \quad (m\ge 0), & C_P(\mu) &\le 1 + \|J\|_{\op}^2.
+\end{aligned}
+\end{equation}
+
+\section{The Multi-Degree Telescoping Perspective Barrier}
+\label{sec:multidegree}
+
+In~\cite{BalasubramanianKasiviswanathan2026}, Proposition~6.2 uses the one-step perspective quotient $\calF_j^{\mathrm{1\text{-}step}}(\mu,f) = \frac{E_j}{g\,\phi(E_k/(h_k g))}$ ($k=j-1$). Even in the zero-remainder large-$j$ limit ($d_\ell=0$, $h_j/h_k = K j^2$), requiring $-\frac{\phi'(u)}{\phi(u)}(\beta K\phi(u) - A_\beta u) > 2$ to admit a positive, decreasing, concave $C^2$ barrier $\phi$ on $[0,1]$ with $\phi(0)=1$ forces
+\[
+  K \ge K_{\mathrm{1\text{-}step}}^*
+  := \min_{\beta\in(0,1)} \frac{A_\beta}{\beta}\left(\frac{A_\beta}{2}\right)^{\frac{2}{A_\beta-2}}
+  = 20.0819\ldots
+\]
+(attained near $\beta\approx 0.445$). We now break this one-step barrier by replacing $E_k/h_k$ with a multi-degree convex combination $Y_k$. Every step below is derived line-by-line from Section~\ref{sec:preliminaries}.
+
+\begin{theorem}[Multi-Degree Telescoping Perspective Barrier and Exact Ansatz Floor $16$]
+\label{thm:multidegree-barrier}
+Fix $k\ge 2$, $j = k+1$, $2\le m_{\mathrm{bot}}\le k$, positive weights $\alpha_{m_{\mathrm{bot}}},\dots,\alpha_k > 0$ with $\sum_{m=m_{\mathrm{bot}}}^k \alpha_m = 1$, curvature splitting $\beta\in(0,1)$ with $A_\beta = \frac{4}{1-\beta}-2$, and a positive, strictly decreasing, concave $C^2$ function $\phi$ on a neighborhood of $[0,1]$ with $\phi(0)=1$. Suppose $h_1=1, h_2=8, \dots, h_k > 0$ satisfy $E_m(\mu,f)\le h_m g(\mu,f)$ for all $1\le m\le k$, all $\mu\in\Cn$, and all $f\in L^2(\mu)$, and let $h_j > 0$ be a proposed bound at degree $j$. Define
+\[
+  Y_k(\mu,f) := \sum_{m=m_{\mathrm{bot}}}^k \alpha_m \frac{E_m(\mu,f)}{h_m},
+  \qquad
+  \calF_j(\mu,f) := \frac{E_j(\mu,f)}{g(\mu,f)\,\phi\bigl(Y_k(\mu,f)/g(\mu,f)\bigr)}.
+\]
+\begin{enumerate}
+  \item \emph{(Line-by-line multi-degree induction criterion)} Write $q(u) := -\phi'(u)/\phi(u) > 0$. Under the imported analytic axioms of Section~\ref{sec:preliminaries}, if for every vector $y = (y_{m_{\mathrm{bot}}},\dots,y_k)\in[0,1]^{k-m_{\mathrm{bot}}+1}$ with $u := \sum_{m=m_{\mathrm{bot}}}^k \alpha_m y_m \in [0,1]$,
+  \begin{equation}\label{eq:multidegree-master}
+  \begin{aligned}
+    q(u)\!\left[\alpha_k \beta \frac{h_j}{h_k}\phi(u)
+      - \sum_{m=m_{\mathrm{bot}}}^k \bigl(c_m y_m + 2\alpha_m d_m \sqrt{y_m}\bigr)\right]
+    > 2j^2 - j + 2 + \frac{2}{\sqrt{\phi(u)}}\sum_{r=2}^{k} w_{j,r}\sqrt{y_r},
+  \end{aligned}
+  \end{equation}
+  where $y_r\le 1$ for $r < m_{\mathrm{bot}}$ and the telescoped coefficients are
+  \begin{equation}\label{eq:telescoped-cm}
+    c_m := \alpha_m\bigl(A_\beta m^2 + (A_\beta - 3)m + 2\bigr)
+    - \mathbf{1}_{m > m_{\mathrm{bot}}}\,\alpha_{m-1}\beta \frac{h_m}{h_{m-1}},
+  \end{equation}
+  then $E_j(\mu,f) \le h_j g(\mu,f)$ for every dimension $n\ge 1$, every $\mu\in\Cn$, and every $f\in L^2(\mu)$.
+  \item \emph{(Exact optimal growth constant within the geometric-weight, linear-barrier, zero-remainder ansatz)} In the zero-remainder large-$j$ limit ($d_\ell=0$, $w_{j,r}=0$, $h_m/h_{m-1}=K m^2$), choosing geometric weights $\alpha_{k-t}\propto \lambda^t$ ($\lambda\in(0,1)$) and a linear barrier $\phi(u)=1-su$ ($s\to 1^-$) makes non-positivity of the telescoping coefficients ($A_\beta \le \lambda\beta K$) and positivity of the top-degree net gain ($(1-\lambda)\beta K \ge 2$) simultaneously feasible if and only if
+  \begin{equation}\label{eq:floor-16}
+    K \ge \min_{\beta\in(0,1)} \frac{A_\beta + 2}{\beta}
+    = \min_{\beta\in(0,1)} \frac{4}{\beta(1-\beta)} = 16,
+  \end{equation}
+  with strict equality attained uniquely at $\beta = 1/2$, $A_{1/2} = 6$, and $\lambda = 3/4$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We prove~(1) in five explicit steps mirroring and generalizing~\cite[Section~6]{BalasubramanianKasiviswanathan2026}. Fix $n\ge 1$ and suppose for contradiction that $E_j(\mu,f) > h_j g(\mu,f)$ for some $\mu\in\Cn$ and nonzero $f\in L^2(\mu)$. Since $0 < \phi(u)\le 1$ on $[0,1]$, $\sup_{\mu\in\Cn,\, f\neq 0} \calF_j(\mu,f) > h_j$.
+
+\smallskip
+\noindent\textbf{Step 1: Affine invariance, polynomial reduction, and existence of a maximizer.}
+By~\eqref{eq:affine-invariance}, every $E_m(\mu,f)$ ($1\le m\le j$) and $g(\mu,f)$ is invariant under any invertible affine map $T(x)=Ax+b$ paired with $f_T = f\circ T^{-1}$. Hence $Y_k(\mu,f)$ and $\calF_j(\mu,f)$ are affine-invariant and $0$-homogeneous in $f$. For any fixed $\mu\in\Cn$, write $f = f_0 + f_\perp$ with $f_0\in\calP_{\le j}$ and $f_\perp\perp_{L^2(\mu)}\calP_{\le j}$. Since $B_m^\mu(f)$ depends only on integrals of $f$ against Appell polynomials of degree $\le m \le j$, we have $E_m(\mu,f) = E_m(\mu,f_0)$ for all $1\le m\le j$, while $g(\mu,f) = g(\mu,f_0) + \|f_\perp\|_{2,\mu}^2 \ge g(\mu,f_0)$. Because the perspective function $(g,Y)\mapsto g\phi(Y/g)$ is strictly increasing in $g > 0$ (its partial derivative $\phi(u) - u\phi'(u) > 0$ since $\phi > 0$ and $\phi' < 0$), replacing $f$ by $f_0\in\calP_{\le j}$ can only increase $\calF_j$. By the weak compactness and moment-continuity lemma of~\cite{BalasubramanianKasiviswanathan2026} (and continuity of $E_m$, $g$, and $\phi > 0$ on $[0,1]$), $\calF_j$ attains its finite-dimensional maximum at an isotropic pair $(\mu_*,f_*)$ with $f_*\in\calP_{\le j}$ and $g(\mu_*,f_*)=1$. Set $x := E_j(\mu_*,f_*)$, $y_m := E_m(\mu_*,f_*)/h_m \in [0,1]$ ($m_{\mathrm{bot}}\le m\le k$), $u := Y_k(\mu_*,f_*) = \sum_{m=m_{\mathrm{bot}}}^k \alpha_m y_m \in [0,1]$, and $D := \phi(u) > 0$. Since $\calF_j(\mu_*,f_*) = x/\phi(u) > h_j$, we have $x > h_j\phi(u) > 0$.
+
+\smallskip
+\noindent\textbf{Step 2: Measure perturbation ($\calD$-operator with $f_*$ fixed and exact $\calD g = 0$ reduction).}
+Consider the covariance-normalized quotient $(\theta,s)\mapsto \calF_j(\mu_{\theta,s},f_*)$ along the $(\theta,s)$-tilt family with $f_*$ held fixed. Because $\calF_j$ is affine-invariant, whitening $\mu_{\theta,s}$ produces an admissible isotropic pair (and keeps the transformed test function in $\calP_{\le j}$), so $(\theta,s)=(0,0)$ is a local maximum for $\theta$ near $0$ and $s\ge 0$. Hence $\nabla_\theta\calF_j = 0$, $D_\theta^2\calF_j\preceq 0$, $\partial_s^+\calF_j\le 0$, and therefore $\calD\calF_j \le 0$ at $(0,0)$.
+
+Let $Y := Y_k(\mu_{\theta,s},f_*)$, $u := Y/g$, and $D := g\phi(u)$. Applying the product rule of $\calD$ to $Y = g u$ together with $\calD g = 0$ gives
+\[
+  \nabla_\theta u = \frac{\nabla_\theta Y - u\nabla_\theta g}{g},
+  \qquad
+  g\,\calD u + \langle\nabla_\theta g,\nabla_\theta u\rangle = \calD Y = \sum_{m=m_{\mathrm{bot}}}^k \frac{\alpha_m}{h_m}\,\calD E_m.
+\]
+Notice that the $\nabla_\theta g$ cross-term cancels identically in $g\calD u + \langle\nabla_\theta g,\nabla_\theta u\rangle$. Applying the product and chain rules to $D = g\phi(u)$ at $g=1$ and using $\phi''(u)\le 0$ yields
+\[
+  \calD D
+  = \phi'(u)\bigl(g\,\calD u + \langle\nabla_\theta g,\nabla_\theta u\rangle\bigr)
+    + \frac{g\phi''(u)}{2}|\nabla_\theta u|^2
+  \le \phi'(u)\,\calD Y
+  = \phi'(u)\sum_{m=m_{\mathrm{bot}}}^k \frac{\alpha_m}{h_m}\,\calD E_m.
+\]
+Finally, applying the product rule to $x = \calF_j\cdot D$ with $\nabla_\theta\calF_j = 0$, $D=\phi(u)>0$, and $\calF_j = x/\phi(u)$ gives
+\begin{equation}\label{eq:proof-D-combined}
+  0 \ge D\,\calD\calF_j = \calD x - \frac{x}{\phi(u)}\calD D
+  \ge \calD x + \sum_{m=m_{\mathrm{bot}}}^k w_m\,\calD E_m,
+  \qquad w_m := \frac{x q(u)\alpha_m}{h_m} \ge 0.
+\end{equation}
+
+\smallskip
+\noindent\textbf{Step 3: Test-function stationarity ($f_t = f_* + t\ell_{B_1}$, $\mu_*$ fixed) and exact all-degree $T_m$ cancellation.}
+Hold $\mu_*$ fixed (so $\Cov(\mu_*)=I_n$ identically throughout) and set $f_t := f_* + t\ell_{B_1}$ where $\ell_{B_1}(z) := B_1\cdot z \in \calP_{\le 1}\subset\calP_{\le j}$ with $B_1 = B_1^{\mu_*}(f_*)$. For small $t$, $f_t\in\calP_{\le j}$ is nonzero, so maximality gives the single scalar stationarity equation $\left.\frac{d}{dt}\calF_j(\mu_*, f_t)\right|_{t=0} = 0$. Denoting $\left.\frac{d}{dt}\right|_{t=0}$ by a dot, linearity of $B_a^{\mu_*}$ and~\eqref{eq:linear-cumulant} with $b=B_1$ yield for \emph{every} $a\ge 1$:
+\[
+  \dot E_a = 2\langle B_a, B_a^{\mu_*}(\ell_{B_1})\rangle = 2\langle B_a, \kappa_{a+1}(\cdot,B_1)\rangle,
+  \qquad
+  \dot g = 2\langle f_*, \ell_{B_1}\rangle_{2,\mu_*} = 2|B_1|^2.
+\]
+In particular, $\dot Y = \sum_{m=m_{\mathrm{bot}}}^k \frac{\alpha_m}{h_m}\dot E_m$. Differentiating $D = g\phi(Y/g)$ at $t=0$ ($g=1$) gives the exact $g$-variation identity
+\[
+  \dot D = \bigl(\phi(u) - u\phi'(u)\bigr)\dot g + \phi'(u)\dot Y.
+\]
+By the quotient rule on $\calF_j = x/D$, stationarity $\dot\calF_j = 0$ is equivalent to $\dot x - \frac{x}{\phi(u)}\dot D = 0$. Substituting $\dot D$ and recalling $q(u) = -\phi'(u)/\phi(u)$ and $w_m = x q(u)\alpha_m/h_m$ produces
+\[
+  \dot x + \sum_{m=m_{\mathrm{bot}}}^k w_m \dot E_m
+  = \dot x + x q(u)\dot Y
+  = x\bigl(1 + u q(u)\bigr)\dot g.
+\]
+Crucially, the exact coefficients $w_m$ generated by $\dot\calF_j = 0$ match the exact weights $w_m$ in~\eqref{eq:proof-D-combined}. Substituting $\dot x = \dot E_j$, $\dot E_m$, and $\dot g = 2|B_1|^2$, dividing by $2$, and using $|B_1|^2 = E_1(\mu_*,f_*) \le h_1 g(\mu_*,f_*) = 1$ with $q(u)\ge 0$ yields the exact simultaneous cancellation bound:
+\begin{equation}\label{eq:proof-terminal-cancel}
+  \langle B_j, \kappa_{j+1}(\cdot,B_1)\rangle
+  + \sum_{m=m_{\mathrm{bot}}}^k w_m \langle B_m, \kappa_{m+1}(\cdot,B_1)\rangle
+  = x\bigl(1 + u q(u)\bigr)|B_1|^2
+  \le x\bigl(1 + u q(u)\bigr).
+\end{equation}
+
+\smallskip
+\noindent\textbf{Step 4: Telescoping and combining the inequalities.}
+Since $R_\ell = \kappa_{\ell+1}(\cdot,B_1) + R_\ell^\circ$ and $\|R_m^\circ\|_{\HS}\le \sqrt{h_m}\,d_m$ by~\eqref{eq:rem-bound}, combining~\eqref{eq:proof-terminal-cancel} with Cauchy--Schwarz gives
+\[
+  \langle B_j, R_j\rangle + \sum_{m=m_{\mathrm{bot}}}^k w_m\langle B_m, R_m\rangle
+  \le x\bigl(1 + u q(u)\bigr)
+      + \sqrt{x}\,\|R_j^\circ\|_{\HS}
+      + \sum_{m=m_{\mathrm{bot}}}^k w_m \sqrt{E_m h_m}\,d_m.
+\]
+Substituting~\eqref{eq:D-upper} for $\calD x = \calD E_j$ and~\eqref{eq:D-sub} for each $\calD E_m$ ($m_{\mathrm{bot}}\le m\le k$) into~\eqref{eq:proof-D-combined}, and inserting the bound above, yields
+\begin{align*}
+  0 &\ge w_k \beta x + \sum_{m=m_{\mathrm{bot}}}^{k-1} w_m \beta E_{m+1}
+        - (2j^2 - j)x - \sum_{m=m_{\mathrm{bot}}}^k w_m\bigl(A_\beta m^2 + (A_\beta - 3)m\bigr) E_m \\
+    &\quad - 2x\bigl(1 + u q(u)\bigr) - 2\sqrt{x}\,\|R_j^\circ\|_{\HS}
+        - 2\sum_{m=m_{\mathrm{bot}}}^k w_m\sqrt{E_m h_m}\,d_m.
+\end{align*}
+Now expand the $\dot g$-variation term $-2x(1+uq(u)) = -2x - 2x q(u)\sum_{m=m_{\mathrm{bot}}}^k \alpha_m y_m$, divide the entire inequality by $x > 0$, substitute $w_m = x q(u)\alpha_m/h_m$ and $E_m = h_m y_m$ (so $w_m\sqrt{E_m h_m}\,d_m / x = q(u)\alpha_m d_m\sqrt{y_m}$), and re-index $\sum_{m=m_{\mathrm{bot}}}^{k-1} \alpha_m\beta (h_{m+1}/h_m) y_{m+1} = \sum_{m=m_{\mathrm{bot}}+1}^{k} \alpha_{m-1}\beta (h_m/h_{m-1}) y_m$. The $-2x/x$ term upgrades $2j^2 - j$ to $2j^2 - j + 2$, while $-2q(u)\alpha_m y_m$ upgrades $A_\beta m^2 + (A_\beta-3)m$ to $A_\beta m^2 + (A_\beta-3)m + 2$, producing
+\begin{equation}\label{eq:proof-scalar-x}
+  q(u)\!\left[\alpha_k \beta \frac{x}{h_k}
+    - \sum_{m=m_{\mathrm{bot}}}^k \bigl(c_m y_m + 2\alpha_m d_m \sqrt{y_m}\bigr)\right]
+  - (2j^2 - j + 2) - \frac{2\|R_j^\circ\|_{\HS}}{\sqrt{x}} \le 0,
+\end{equation}
+where $c_m$ is precisely~\eqref{eq:telescoped-cm}.
+
+\smallskip
+\noindent\textbf{Step 5: Strict monotonicity in $x > h_j\phi(u)$.}
+Using~\eqref{eq:rem-bound} at $\ell=j$, $\|R_j^\circ\|_{\HS}/\sqrt{h_j} \le \sum_{r=2}^k w_{j,r}\sqrt{y_r}$, so hypothesis~\eqref{eq:multidegree-master} asserts that the left-hand side of~\eqref{eq:proof-scalar-x} is strictly positive at $x = h_j\phi(u)$. Since $\alpha_k\beta q(u)/h_k > 0$ and $\|R_j^\circ\|_{\HS}\ge 0$, the left-hand side of~\eqref{eq:proof-scalar-x} is strictly increasing in $x > 0$. Because $x > h_j\phi(u)$ at the maximizer, the left-hand side of~\eqref{eq:proof-scalar-x} must be strictly positive there too, contradicting~\eqref{eq:proof-scalar-x}. Since $n$ was arbitrary, $E_j(\mu,f)\le h_j g(\mu,f)$ holds in every dimension.
+
+\smallskip
+For~(2), eliminating $\lambda\in(0,1)$ between $A_\beta \le \lambda\beta K$ and $2 \le (1-\lambda)\beta K$ yields $A_\beta + 2 \le \beta K$, i.e., $K \ge (A_\beta + 2)/\beta = 4/(\beta(1-\beta))$. Because $4 - 16\beta(1-\beta) = 4(1-2\beta)^2 \ge 0$ with equality if and only if $\beta = 1/2$, we obtain $K_{\mathrm{multi}}^* = 16$, attained uniquely at $\beta=1/2$, $A_{1/2}=6$, and $\lambda = A_{1/2}/(\beta K) = 3/4$. (Formally verified in Lean~4.36.0 as \texttt{multidegree\_floor\_eq\_16} and \texttt{multidegree\_optimal\_point\_exact}.)
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig1_barrier_and_growth.pdf}
+\caption{(a)~Zero-remainder asymptotic growth floors: the one-step perspective barrier~\cite{BalasubramanianKasiviswanathan2026} hits a transcendental floor at $K_{\mathrm{1\text{-}step}}^* \approx 20.082$ (certified at $22.30$), whereas our multi-degree telescoping ansatz lowers the floor to $K_{\mathrm{multi}}^* = 16$ at $\beta=1/2$, enabling our certified uniform bound $K_{\mathrm{tail}} = 448/25 = 17.92$. (b)~Certified exact rational step multipliers $K_d = c_d^2/c_{d-1}^2$ across Blocks~1--3 ($d=3\dots\infty$), dipping to $17.84$ in Block~2a and locking onto the exact envelope at $d_1=76$.}
+\label{fig:barrier-growth}
+\end{figure}
+
+\section{Four-Block Exact-$\Q$ Appell Growth Certificate}
+\label{sec:four-block}
+
+We now construct an explicit, zero-float rational certificate verifying~\eqref{eq:multidegree-master} for \emph{every} degree $d\ge 3$. Recall $c_d^2 := h_d/(d!)^2$ ($c_1^2=1$, $c_2^2=2$) and $K_d := c_d^2/c_{d-1}^2$, so $h_d/h_{d-1} = K_d d^2$.
+
+\subsection{Block 1 ($d\in\{3,4,5,6\}$): Concave Polynomial Inverse Barriers via Exact Bernstein Arithmetic}
+
+At low degrees $d\in\{3,4,5,6\}$, we set $m_{\mathrm{bot}} = k = d-1$ ($\alpha_k = 1$, $u = y_k\in[0,1]$), retain the exact $\sqrt{u}=\sqrt{y_k}$ factor in~\eqref{eq:rem-sqrt-y}, and construct $\phi$ as the inverse of an explicit cubic polynomial $U_d(v) = (1-v)(p_0 + p_1 v + p_2 v^2)$ ($p_0,p_1,p_2\in\Q$) on $[v_{\min},1]$ with $v_{\min}=t_{\min}^2$ ($t_{\min}\in\Q\cap(0,1)$). Whenever $U_d(1)=0$, $U_d(v_{\min})\ge 1$, $-U_d'(v)>0$, and $-U_d''(v)\ge 0$ on $[v_{\min},1]$, its inverse $\phi$ is positive, strictly decreasing, and concave on $[0,1]$ (with $\phi(0)=1$, $\phi'(u)=1/U_d'(v)$, $\phi''(u)=-U_d''(v)/(U_d'(v))^3\le 0$, extending smoothly past both endpoints since $U_d'<0$). Applying the exact linear tangent $\sqrt{u}\le c_{0,u}+c_{1,u}u$ with $c_{0,u}=t_u/2$, $c_{1,u}=1/(2t_u)$ ($4c_{0,u}c_{1,u}=1$, Lean~4 \texttt{sqrt\_tangent\_algebraic}) and substituting $v=t^2$ (so $\sqrt{v}=t$ is exact!), multiplying~\eqref{eq:multidegree-master} by $\phi(u)(-U_d'(v)) > 0$ reduces the verification to strict positivity of a single exact rational polynomial $M_d(t) > 0$ on $[t_{\min},1]$:
+\begin{align*}
+  M_d(t) &:= \beta K_d d^2 t^2 - (C_u + 2 d_{d-1} c_{1,u}) U_d(t^2) - 2 d_{d-1} c_{0,u} \\
+  &\quad - (-U_d'(t^2))\Bigl[(2d^2 - d + 2) t^2 + 2\bigl(W_u (c_{0,u} + c_{1,u} U_d(t^2)) + W_c\bigr) t\Bigr] > 0,
+\end{align*}
+where $C_u = A_\beta(d-1)^2 + (A_\beta-3)(d-1)+2$, $W_u = w_{d,d-1}$, and $W_c = \sum_{r=2}^{d-2} w_{d,r}$. Adaptive rational Bernstein subdivision over $\Q$ certifies all four degrees (parameters printed verbatim in Appendix~\ref{app:certificate-data}), giving:
+\[
+  B_3 = c_3^2 = \frac{601}{20} = 30.05, \qquad
+  K_4 = \frac{167}{10} = 16.70, \qquad
+  K_5 = \frac{89}{5} = 17.80, \qquad
+  K_6 = \frac{37}{2} = 18.50.
+\]
+(At $d=3$, retaining $\sqrt{u}$ in $\|R_3^\circ\|_{\HS}\le 24\sqrt{u}$ improves $B_3$ from $30.25$ to $30.05$, and $c_4^2 = 501.835$ improves~\cite{BalasubramanianKasiviswanathan2026}'s $674.6$ by $25.6\%$.)
+
+\subsection{Block 2 ($d\in\{7,\dots,100\}$): Multi-Degree Telescoping Linear Barrier and Envelope Lock}
+
+For $d\ge 7$, we specialize Theorem~\ref{thm:multidegree-barrier} to $\phi(u) = 1 - s u$ ($s\in\Q\cap(0,1)$, $-\phi'(u)=s$). Bounding $\sum_{r=2}^k w_{j,r}\sqrt{y_r}\le d_j$ and applying $2 d_j\sqrt{1-su} \le \frac{d_j}{\sqrt{v_0}}(1-su) + d_j\sqrt{v_0}$ ($\sqrt{v_0}\in\Q_{>0}$), multiply~\eqref{eq:multidegree-master} by $\phi(u) = 1 - s u > 0$ and set
+\[
+  R_0 := (2j^2 - j + 2) + \frac{d_j}{\sqrt{v_0}}, \qquad
+  R_1 := d_j\sqrt{v_0}, \qquad
+  P := s\alpha_k \beta K_j j^2 - R_0.
+\]
+Then~\eqref{eq:multidegree-master} holds for all $y\in[0,1]^{k-m_{\mathrm{bot}}+1}$ whenever $P > R_1$ and
+\begin{equation}\label{eq:block2-check}
+  (P - R_1) - \sum_{m=m_{\mathrm{bot}}}^k \max_{y\in[0,1]} \Bigl(A_{y,m} y + B_{y,m}\sqrt{y}\Bigr) > 0,
+\end{equation}
+where $A_{y,m} := s(c_m + P\alpha_m)$ and $B_{y,m} := 2 s \alpha_m d_m \ge 0$. By exact elementary algebra (formalized in Lean~4 as \texttt{quadratic\_sqrt\_vertex\_bound} and \texttt{quadratic\_sqrt\_endpoint\_bound}), for every $A,B\in\R$ with $B\ge 0$:
+\begin{equation}\label{eq:exact-quad-max}
+  \max_{y\in[0,1]} \bigl(A y + B\sqrt{y}\bigr) =
+  \begin{cases}
+    \dfrac{B^2}{-4A} & \text{if } A < 0 \text{ and } B < -2A,\\[6pt]
+    A + B & \text{otherwise.}
+  \end{cases}
+\end{equation}
+Block~2 runs in two phases:
+\begin{itemize}
+  \item \textbf{Block~2a ($d=7,\dots,75$):} Greedy exact-$\Q$ certification of $K_d$ (listed in full in Appendix~\ref{app:certificate-data}), descending to $446/25 = 17.84$ at $d=40\dots 74$ and $357/20 = 17.85$ at $d=75$.
+  \item \textbf{Block~2b ($d=76,\dots,100$, Envelope Lock):} Defining $K_{\mathrm{tail}} := \frac{448}{25} = 17.92$ and $C_{\mathrm{tail}} := \frac{71}{40} = 1.775$ (which strictly exceeds $\max_{3\le m\le 75} c_m^2 / K_{\mathrm{tail}}^{m-2} < 1.762$), at $d_1 := 76$ we lock $c_d^2 := C_{\mathrm{tail}} K_{\mathrm{tail}}^{d-2}$ \emph{with exact equality} for all $d\in\{76,\dots,100\}$ (so $K_{76} > K_{\mathrm{tail}}$ and $K_d = K_{\mathrm{tail}}$ identically for $d=77,\dots,100$). Every step $d=7,\dots,100$ passes~\eqref{eq:block2-check} in exact \texttt{Fraction} arithmetic.
+\end{itemize}
+
+\subsection{Block 3 (ALL $d\ge 101$): Unconditional Uniform Infinite-Tail Theorem}
+
+With $d_1 = 76$, window $W = 24$, and $d_0 = d_1 + W = 100$, every active index $m\in\{j-1-W,\dots,j-1\}$ for any $j\ge d_0+1=101$ satisfies $m\ge d_1$, so $c_m^2 = C_{\mathrm{tail}} K_{\mathrm{tail}}^{m-2}$ holds with exact equality across the entire window, while $c_r^2 \le C_{\mathrm{tail}} K_{\mathrm{tail}}^{r-2}$ for all $r\ge 3$ and $c_2^2 = 2$.
+
+\begin{lemma}[Unconditional All-Degree Remainder Envelope]
+\label{lem:uniform-remainder}
+Suppose $c_2^2 = 2$, $c_m^2 \le C_{\mathrm{tail}} K_{\mathrm{tail}}^{m-2}$ for all $m\ge 3$, and $c_\ell^2 = C_{\mathrm{tail}} K_{\mathrm{tail}}^{\ell-2}$ for all $\ell\ge d_1 \ge 4$. If $C_{\mathrm{tail}} \ge \frac{8}{9}$ and $r_{\mathrm{base}}\in\Q_{>0}$ satisfies $r_{\mathrm{base}}^2 \ge C_{\mathrm{tail}}/K_{\mathrm{tail}}$, then for every $\ell\ge d_1$:
+\begin{equation}\label{eq:uniform-R-tail}
+  \frac{d_\ell}{\ell^2} = \frac{1}{\ell^2}\sum_{r=2}^{\ell-1} r\sqrt{\frac{c_{\ell-r+1}^2 c_r^2}{c_\ell^2}}
+  \le \frac{1}{2}\,r_{\mathrm{base}} =: R_{\mathrm{tail}}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Set $r_2 := \sqrt{2/K_{\mathrm{tail}}}$. For the boundary terms $r=2$ (weight $2$) and $r=\ell-1$ (weight $\ell-1$), $c_2^2 c_{\ell-1}^2/c_\ell^2 \le 2/K_{\mathrm{tail}}$, contributing at most $(\ell+1)r_2$. For the interior terms $3\le r\le \ell-2$ (total weight $\sum_{r=2}^{\ell-1} r - (\ell+1) = \frac{\ell^2 - 3\ell - 4}{2}$), both $r\ge 3$ and $\ell-r+1\ge 3$, so $c_{\ell-r+1}^2 c_r^2/c_\ell^2 \le C_{\mathrm{tail}}/K_{\mathrm{tail}} \le r_{\mathrm{base}}^2$. Since $C_{\mathrm{tail}}\ge 8/9$ implies $2 r_2 \le 3 r_{\mathrm{base}}$, we have for every $\ell\ge 4$:
+\[
+  \ell^2 r_{\mathrm{base}} - \Bigl[(\ell^2 - 3\ell - 4) r_{\mathrm{base}} + 2(\ell+1)r_2\Bigr]
+  = \ell(3 r_{\mathrm{base}} - 2 r_2) + (4 r_{\mathrm{base}} - 2 r_2) \ge 0.
+\]
+Dividing by $2\ell^2$ yields~\eqref{eq:uniform-R-tail}. (Formalized in Lean~4.36.0 as \texttt{all\_degree\_remainder\_envelope}.)
+\end{proof}
+
+\begin{theorem}[Unconditional Four-Block Verification of Criterion~\eqref{eq:multidegree-master}]
+\label{thm:four-block-appell}
+For the explicit rational sequence $\{c_d^2\}_{d\ge 1}$ with $c_1^2=1$, $c_2^2=2$, $c_3^2 = 601/20$, $c_d^2 = c_{d-1}^2 K_d$ ($4\le d\le 75$, Appendix~\ref{app:certificate-data}), and $c_d^2 = \frac{71}{40}(\frac{448}{25})^{d-2}$ ($d\ge 76$), inequality~\eqref{eq:multidegree-master} holds strictly for \emph{every} integer $d\ge 3$.
+\end{theorem}
+
+\begin{proof}
+Degrees $d=3,\dots,100$ are certified directly in Blocks~1 and~2. For any $j\ge d_0+1 = 101$, fix $W=24$, $\beta=13/25$ ($A_\beta=19/3$), $\lambda=147/200$, $s=997/1000$, $\sqrt{v_0}=7/10$, $r_{\mathrm{base}}=31472423/10^8$ (satisfying $r_{\mathrm{base}}^2 > \frac{71/40}{448/25}$ and $9 C_{\mathrm{tail}} = 639/40 > 8$), and $\alpha_{j-1-t} = \alpha_0\lambda^t$ ($0\le t\le W$, $\alpha_0 = (1-\lambda)/(1-\lambda^{W+1})$). Dividing~\eqref{eq:block2-check} by $j^2$:
+\begin{enumerate}
+  \item For all $j\ge 3$, $(2j^2-j+2)/j^2 < 2$ (\texttt{top\_degree\_lin\_strict}), and by Lemma~\ref{lem:uniform-remainder}, $d_j/j^2 \le R_{\mathrm{tail}} = r_{\mathrm{base}}/2$. Thus $R_0/j^2 \le R_{0,\mathrm{ub}} := 2 + R_{\mathrm{tail}}/\sqrt{v_0}$, $R_1/j^2 \le R_{1,\mathrm{ub}} := R_{\mathrm{tail}}\sqrt{v_0}$, and $P/j^2 \ge P_{\mathrm{lb}} := s\alpha_0\beta K_{\mathrm{tail}} - R_{0,\mathrm{ub}}$. Since $1 - s u \ge 1 - s > 0$, replacing $P/j^2$ by $P_{\mathrm{lb}}$ is monotonically conservative.
+  \item For $m = j-1-t \ge d_1 = 76$, $A_\beta m^2 + (A_\beta-3)m + 2 \le A_+ m^2$ where $A_+ := A_\beta + (A_\beta-3)/d_1 + 2/d_1^2$. Since $A_+ < \lambda\beta K_{\mathrm{tail}}$ and $\frac{m}{j} = 1 - \frac{t+1}{j} \ge \frac{d_0 - t}{d_0+1} =: \rho_t > 0$ for all $j\ge d_0+1$ (\texttt{block3\_ratio\_monotone}), every $0\le t\le W-1$ satisfies $c_{j-1-t}/j^2 \le \alpha_0\lambda^t (A_+ - \lambda\beta K_{\mathrm{tail}})\rho_t^2$, while $t=W$ satisfies $c_{j-1-W}/j^2 \le \alpha_0\lambda^W A_+$ and $2\alpha_m d_m/j^2 \le 2\alpha_m R_{\mathrm{tail}}$.
+  \item Evaluating the resulting $j$-independent rational sum via~\eqref{eq:exact-quad-max} yields $(P_{\mathrm{lb}}-R_{1,\mathrm{ub}}) - \sum_{t=0}^{24} M_t \approx +6.582\times 10^{-4} > 0$, certified both by \texttt{verify\_zero\_float.py} and in pure-kernel Lean~4.36.0 (\texttt{block3\_uniform\_infinite\_tail\_certified}, $0$ axioms). \qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{corollary}[Conditional Uniform Appell Bounds]
+\label{cor:appell-bounds}
+Assuming the imported Appell variation axioms of~\cite{BalasubramanianKasiviswanathan2026}, every $n\ge 1$, $\mu\in\Cn$, $f\in L^2(\mu)$, and $d\ge 3$ satisfy $E_d(\mu,f) \le c_d^2 (d!)^2 \|f\|_{2,\mu}^2$, where $c_d^2 \le \frac{71}{40}(\frac{448}{25})^{d-2}$ for all $d\ge 3$.
+\end{corollary}
+
+\section{Multi-Step Lyapunov Operator Bound and Weighted-Shift Sharpness}
+\label{sec:lyapunov}
+
+Consider any bounded operators $J,L$ on a Hilbert space $\mathcal{H}$ satisfying~\eqref{eq:operator-commutator} for some $a>0$ with $\|J^m L\|_{\op}^2 \le c_{m+1}^2$ ($m\ge 0$). Suppose $\|J\|_{\op}^2 > M_0 > K_{\mathrm{tail}}$. Choosing a unit vector $f\in\mathcal{H}$ with $\|J^*f\|^2 > M_0$ and setting $v_m := (J^*)^m f$, $u_m := \|v_m\|^2$, $p_m := \|L^* v_m\|^2 = \|(J^m L)^* f\|^2 \le c_{m+1}^2$ ($u_0=1$, $u_1 > M_0$), and $r_m := u_m/u_{m-1}$, testing~\eqref{eq:operator-commutator} on $w = v_m/\sqrt{u_m}$ via Cauchy--Schwarz ($r_m \le \|Jv_m\|^2/u_m$), $\langle w,g_a(T)w\rangle \le g_a(\langle w,Tw\rangle)$, and $g_a^{-1}(t) = t/(1-at)\ge t+at^2$ (as in~\cite[Section~7]{BalasubramanianKasiviswanathan2026}) yields
+\begin{equation}\label{eq:ratio-recurrence}
+  r_{m+1} \ge r_m + a r_m^2 - \frac{p_m}{u_m} \ge r_m - \frac{c_{m+1}^2}{u_m} \qquad (m\ge 1),
+\end{equation}
+whenever $r_m > 0$. Since $(r,u)\mapsto (r-c^2/u,\, u(r-c^2/u))$ is componentwise non-decreasing on $\{(r,u): r > K_{\mathrm{tail}},\, u > 0\}$, any conservative rational lower-bound sequence $(\underline{r}_m,\underline{u}_m)$ with $\underline{r}_1=\underline{u}_1=M_0$, $\underline{r}_{m+1}\le \underline{r}_m - c_{m+1}^2/\underline{u}_m$, and $0<\underline{u}_{m+1}\le\underline{u}_m\underline{r}_{m+1}$ satisfies $r_m\ge\underline{r}_m$ and $u_m\ge\underline{u}_m$ for all $m\ge 1$.
+
+\begin{lemma}[Unconditional Monotone Tail Energy Invariant]
+\label{lem:lyapunov-tail}
+Let $d_0\ge 1$ and $B_{\mathrm{tail}} := C_{\mathrm{tail}} K_{\mathrm{tail}}^{d_0-1}$ (so $p_m \le c_{m+1}^2 \le B_{\mathrm{tail}} K_{\mathrm{tail}}^{m-d_0}$ for all $m\ge d_0$). Define
+\[
+  E_m := (r_m - K_{\mathrm{tail}})^2 - \frac{2 B_{\mathrm{tail}} K_{\mathrm{tail}}^{m-d_0}}{u_{m-1}} \qquad (m\ge d_0).
+\]
+If $r_{d_0} > K_{\mathrm{tail}}$ and $E_{d_0} > 0$, then $r_m > K_{\mathrm{tail}}$ and $E_{m+1} \ge E_m \ge E_{d_0} > 0$ for every $m\ge d_0$. In particular, $r_m \ge t := K_{\mathrm{tail}} + \sqrt{E_{d_0}} > K_{\mathrm{tail}}$ for all $m\ge d_0$, forcing $u_m \ge u_{d_0-1} t^{m-d_0+1}$ and $p_m/u_m \le \frac{C_{\mathrm{tail}}}{u_{d_0-1} t^{1-d_0}}(K_{\mathrm{tail}}/t)^m \to 0$ geometrically; once $p_m/u_m \le \frac{1}{2}a t^2$, \eqref{eq:ratio-recurrence} yields $r_{m+1}\ge r_m + \frac{1}{2}a t^2 \to +\infty$, contradicting $r_m\le \|J\|_{\op}^2 < \infty$.
+\end{lemma}
+
+\begin{proof}
+Write $a_m := r_m - K_{\mathrm{tail}} > 0$, $D := B_{\mathrm{tail}} K_{\mathrm{tail}}^{m-d_0}/u_{m-1}\ge 0$, and $\varepsilon := c_{m+1}^2/u_m \ge 0$. Since $u_m = r_m u_{m-1} = (a_m + K_{\mathrm{tail}}) u_{m-1}$, we have $\varepsilon(a_m + K_{\mathrm{tail}}) \le D$, while $D_{\mathrm{next}} = D K_{\mathrm{tail}}/(a_m + K_{\mathrm{tail}})$. Because $a_m^2 > 2D \ge 2\varepsilon(a_m + K_{\mathrm{tail}})$ and $K_{\mathrm{tail}} > 0$, we must have $\varepsilon < a_m$, so $r_{m+1} - K_{\mathrm{tail}} \ge a_m - \varepsilon > 0$. Moreover,
+\[
+  (a_m - \varepsilon)^2 - 2 D_{\mathrm{next}} - (a_m^2 - 2D)
+  = \frac{2a_m\bigl(D - \varepsilon(a_m + K_{\mathrm{tail}})\bigr) + \varepsilon^2(a_m + K_{\mathrm{tail}})}{a_m + K_{\mathrm{tail}}} \ge 0,
+\]
+proving $E_{m+1} \ge E_m$ (Lean~4.36.0 \texttt{lyapunov\_energy\_step\_monotone}). Divergence of $r_m$ follows directly from~\eqref{eq:ratio-recurrence}.
+\end{proof}
+
+\begin{theorem}[Unconditional Operator Norm Certificate]
+\label{thm:lyapunov-cert}
+For any bounded operators $J,L$ satisfying~\eqref{eq:operator-commutator} for some $a>0$ with $\|J^m L\|_{\op}^2 \le c_{m+1}^2$ ($m\ge 0$) for the sequence $\{c_d^2\}$ of Theorem~\ref{thm:four-block-appell}, one has $\|J\|_{\op}^2 \le \frac{79}{4} = 19.75$ (independently of $a>0$).
+\end{theorem}
+
+\begin{proof}
+Starting from $M_0 = 79/4$ and running $99$ conservative lower-bound steps ($\underline{r}_m$ floored to grid $10^{-9}$, $\underline{u}_m$ floored conservatively) using $\{c_m^2\}_{m=2}^{100}$ gives $\underline{r}_m > 448/25$ for every $m\in\{1,\dots,100\}$, with $\underline{r}_{100} = 18.239284321$ and $E_{100} \approx 6.840\times 10^{-3} > 0$, certified both by \texttt{verify\_zero\_float.py} and by Lean~4.36.0 (\texttt{\small block4\_lyapunov\_and\_kls\_certified}). Lemma~\ref{lem:lyapunov-tail} then rules out $\|J\|_{\op}^2 > 79/4$.
+\end{proof}
+
+\begin{corollary}[Conditional Sharp Explicit Poincar\'e and KLS Bounds]
+\label{cor:main-bounds}
+Conditional on the analytic framework and regular-approximation argument of~\cite{BalasubramanianKasiviswanathan2026}, every $n\ge 1$ and every isotropic log-concave probability measure $\mu\in\Cn$ satisfy
+\[
+  C_P(\mu) \le 1 + \frac{79}{4} = \frac{83}{4} = 20.75.
+\]
+Combined with Klartag's Cheeger--Poincar\'e inequality $\psi_\mu^2 \le \pi C_P(\mu)$~\cite[Eq.~(1.4)]{Klartag2023} and our certified Machin upper bound $\pi < 355/113$, the KLS inverse Cheeger constant satisfies
+\[
+  C_{20c} = \sup_{n\ge 1}\sup_{\mu\in\Cn} \psi_\mu \le \sqrt{\frac{83\pi}{4}} \le \frac{1009239}{125000} = 8.073912.
+\]
+\end{corollary}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig2_lyapunov_and_kls.pdf}
+\caption{(a)~Multi-step conservative Lyapunov trajectory $r_m$ for $m=1\dots 100$ starting from $M_0 = 79/4 = 19.75$ (remaining strictly above $K_{\mathrm{tail}}=17.92$ with $E_{100}>0$) versus the sub-threshold trajectory $M_0 = 19.65$, which crosses below $K_{\mathrm{tail}}$. (b)~Side-by-side comparison of the four certified explicit constants against Balasubramanian--Kasiviswanathan~\cite{BalasubramanianKasiviswanathan2026} and Klartag~\cite{Klartag2023}.}
+\label{fig:lyapunov-kls}
+\end{figure}
+
+\begin{theorem}[Unconditional Weighted-Shift Sharpness of the Discrete Lyapunov Recurrence]
+\label{thm:weighted-shift-sharp}
+Given any positive sequence $\{c_{m+1}^2\}_{m\ge 1}$ and any initial value $r_1 > 0$ for which the exact recurrence $u_0=1$, $u_m = r_m u_{m-1}$, $r_{m+1} = r_m - c_{m+1}^2/u_m$ stays strictly positive for all $m\ge 1$, there exist bounded operators $J,L$ on $\ell^2(\N_0)$ and a unit vector $f=e_0$ such that
+\begin{align*}
+  J^* J &\preceq J J^* + L L^*, & \|J\|_{\op}^2 &= r_1, \\
+  \|(J^*)^m f\|^2 &= u_m, & p_m := \|L^* (J^*)^m f\|^2 &= c_{m+1}^2 \quad (\forall m\ge 1).
+\end{align*}
+\end{theorem}
+
+\begin{proof}
+On the standard orthonormal basis $\{e_m\}_{m\ge 0}$ of $\ell^2(\N_0)$, define the backward weighted shift $J e_0 := 0$, $J e_{m+1} := \sqrt{r_{m+1}}\, e_m$ ($m\ge 0$) and the diagonal operator $L e_0 := 0$, $L e_m := \frac{c_{m+1}}{\sqrt{u_m}}\, e_m$ ($m\ge 1$). Since $\{r_m\}_{m\ge 1}$ is positive and non-increasing, $\|J\|_{\op}^2 = \|J^*\|_{\op}^2 = \sup_{m\ge 1} r_m = r_1$, and $L$ is bounded because $c_{m+1}^2/u_m = r_m - r_{m+1} \le r_1$. Direct computation yields
+\begin{align*}
+  J^* J e_0 &= 0, \qquad J J^* e_0 = r_1 e_0, \\
+  (J^* J - J J^*) e_m &= (r_m - r_{m+1}) e_m = \frac{c_{m+1}^2}{u_m} e_m = L L^* e_m \qquad (m\ge 1),
+\end{align*}
+so $J^* J \preceq J J^* + L L^*$ holds globally (with exact equality on $\operatorname{span}\{e_m : m\ge 1\}$). For $f = e_0$, the adjoint unilateral shift gives $v_m = (J^*)^m e_0 = \sqrt{u_m}\, e_m$, so $\|v_m\|^2 = u_m$ and $p_m = \|L^* v_m\|^2 = u_m \cdot (c_{m+1}^2 / u_m) = c_{m+1}^2$ identically for every $m\ge 1$ (Lean~4 \texttt{weighted\_shift\_sharpness\_identity}). Thus no sharpening of the abstract $a\to 0^+$ operator deduction from~\eqref{eq:ratio-recurrence} can beat the threshold $M_*$ of the discrete recurrence; numerically, $r_m$ drops below $K_{\mathrm{tail}}$ at $M_0 = 19.74$, indicating that our certified upper bound $M_0 = 79/4 = 19.75$ sits within $\approx 0.01$ of $M_*$.
+\end{proof}
+
+\section{Dual Independent Machine Verification}
+\label{sec:verification}
+
+All rational certificates and algebraic lemmas are verified independently by two disjoint toolchains, released under the MIT license at\\
+\url{https://github.com/lluiseriksson/kls-poincare-multidegree-barrier}:
+
+\begin{enumerate}
+  \item \textbf{AST-Audited Zero-Float Python Verifier (\texttt{src/verify\_zero\_float.py}):} Uses the Python standard library exclusively (\texttt{fractions.Fraction}, \texttt{math.comb}, \texttt{math.isqrt}, \texttt{ast}, \texttt{json}, \texttt{hashlib}) and parses \texttt{certs/kls\_cert.json} with \texttt{parse\_float=str} so no IEEE-754 float object is ever constructed (certificate SHA-256: \texttt{\scriptsize f6b1e228aa86daeb}\allowbreak\texttt{\scriptsize cbd8d7d0ec96d52c}\allowbreak\texttt{\scriptsize cadbec1fe337b525}\allowbreak\texttt{\scriptsize cff32b0b7bce30a9}). It self-audits its own AST (zero float literals, zero \texttt{float()} calls, zero float attributes, zero forbidden imports) and independently verifies Blocks~1--4 plus Machin's $\pi < 355/113$. A $12$-test adversarial suite (\texttt{tests/test\_adversarial.py}, $12/12$ passing under \texttt{pytest -W error}) adds an independent $50$-digit \texttt{mpmath} cross-check and $9$ negative tamper controls.
+  \item \textbf{Standalone \texttt{Init}-Only Lean~4.36.0 Formalization (\texttt{lean/KlsPoincare.lean}):} Compiles cleanly under \texttt{lean -DwarningAsError=true} with $0$ warnings, $0$ errors, $0$ \texttt{sorryAx}, and $0$ \texttt{Lean.ofReduceBool}. Table~\ref{tab:lean-theorems} lists all $15$ formally verified theorems and their exact \texttt{\#print axioms} footprints. Note transparently that the Lean file certifies the algebraic lemmas and Blocks~3 and~4 (not the imported analytic framework of~\cite{BalasubramanianKasiviswanathan2026}, nor the finite degree-by-degree Block~1/Block~2 JSON tables, which are certified by \texttt{verify\_zero\_float.py}).
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{All $15$ formally verified theorems in standalone \texttt{Init}-only \texttt{lean/KlsPoincare.lean} (Lean~4.36.0, \texttt{-DwarningAsError=true}, $0$ warnings, $0$ \texttt{sorryAx}, $0$ \texttt{Lean.ofReduceBool}).}
+\label{tab:lean-theorems}
+\footnotesize
+\begin{tabular}{@{}p{6.3cm}p{4.0cm}l@{}}
+\toprule
+Lean Theorem & Mathematical Role & Axiom Footprint \\
+\midrule
+\texttt{sq\_nonneg}, \texttt{floorDiv\_mul\_le}, \texttt{le\_ceilDiv\_mul} & Conservative division soundness & \texttt{[propext, Quot.sound]} \\
+\texttt{multidegree\_floor\_eq\_16} & $\frac{4}{\beta(1-\beta)}\ge 16$, eq.\ iff $\beta=\frac{1}{2}$ & \texttt{[propext, Quot.sound]} \\
+\texttt{multidegree\_optimal\_point\_exact} & $(\beta,\lambda,K)=(\frac{1}{2},\frac{3}{4},16)$ exact & \texttt{[]} (zero axioms) \\
+\texttt{sqrt\_tangent\_algebraic} & $2tx \le x^2+t^2$ tangent bound & \texttt{[propext, Quot.sound]} \\
+\texttt{quadratic\_sqrt\_vertex\_bound}, \texttt{quadratic\_sqrt\_endpoint\_bound} & Exact $\max_{[0,1]}(Ay+B\sqrt{y})$ & \texttt{[propext, Quot.sound]} \\
+\texttt{top\_degree\_lin\_strict} & $2j^2-j+2 < 2j^2$ ($\forall j\ge 3$) & \texttt{[propext, Quot.sound]} \\
+\texttt{all\_degree\_remainder\_envelope} & Lemma~\ref{lem:uniform-remainder} ($\forall\ell\ge 4$) & \texttt{[propext, Quot.sound]} \\
+\texttt{block3\_ratio\_monotone} & $\frac{j-1-t}{j}\ge\frac{d_0-t}{d_0+1}$ ($\forall j>d_0$) & \texttt{[propext, Quot.sound]} \\
+\texttt{block3\_uniform\_infinite\_tail\_certified} & Block~3 ALL $d\ge 101$ ($K_{\mathrm{tail}}=\frac{448}{25}$) & \texttt{[]} (zero axioms) \\
+\texttt{lyapunov\_energy\_step\_monotone} & Lemma~\ref{lem:lyapunov-tail} ($E_{m+1}\ge E_m$) & \texttt{[propext, Quot.sound]} \\
+\texttt{weighted\_shift\_sharpness\_identity} & Theorem~\ref{thm:weighted-shift-sharp} recurrence identity & \texttt{[propext, Quot.sound]} \\
+\texttt{block4\_lyapunov\_and\_kls\_certified} & Block~4 ($\|J\|^2\le\frac{79}{4}, C_P\le\frac{83}{4}, C_{20c}$) & \texttt{[propext, Classical.choice,} \\
+& & \texttt{\phantom{[}Quot.sound]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Structural Limits and Open Directions}
+\label{sec:outlook}
+
+Our analysis also pinpoints three structural bottlenecks governing any further improvement below $C_P(\mu) < 20$ and $C_{20c} < 8$:
+\begin{enumerate}
+  \item \emph{Concavity obstruction for multi-degree barriers:} Numerical ODE integration of~\eqref{eq:multidegree-master} indicates that the unconstrained optimal inverse barrier $U(v)$ becomes \emph{convex} as $v\to 0$, so concavity of $\phi$ keeps the linear barrier $\phi(u)=1-su$ within $\approx 0.05$ of the optimum for the current remainder bounds $d_\ell$. Breaking $K_{\mathrm{tail}} < 17.8$ therefore requires sharpening the analytic inputs rather than the barrier shape alone.
+  \item \emph{Sharpening the Hodge curvature constant $\sum S_k^2 \preceq 8I$:} In~\cite{BalasubramanianKasiviswanathan2026}, the factor $4$ in $A_\beta = \frac{4}{1-\beta}-2$ arises from $\sum S_k^2 \preceq 8I$ (yielding $K_{\mathrm{multi}}^* = 16$). Any improvement of $8$ to $c < 8$ scales the zero-remainder ansatz floor linearly to $K_{\mathrm{multi}}^* = 2c$ (heuristically suggesting that $c=7$ could bring $C_P$ into the $17$--$18$ range).
+  \item \emph{Cancellation in $R_\ell^\circ$ and independent verification of~\cite{BalasubramanianKasiviswanathan2026}:} Exploiting orthogonality across $r$ in $R_\ell^\circ$ instead of the triangle inequality $d_\ell=\sum w_{\ell,r}$ would shrink $R_{\mathrm{tail}}$ and move $K_{\mathrm{tail}}$ closer to the $K_{\mathrm{multi}}^* = 16$ ansatz floor (heuristically toward $C_P < 19$ and $C_{20c} < 7.8$). Above all, independent formalization and peer verification of the foundational variation framework of~\cite{BalasubramanianKasiviswanathan2026} remains the decisive priority for making all explicit bounds unconditional.
+\end{enumerate}
+
+\appendix
+\section{Verbatim Exact-$\Q$ Certificate Parameters}
+\label{app:certificate-data}
+
+For full self-contained auditability, we reproduce verbatim the exact rational parameters of Block~1 (Table~\ref{tab:block1-params}), the complete Block~2a step ratios $K_7,\dots,K_{75}$, and the tight rational margin inequalities of Blocks~3 and~4. The full degree-by-degree weight vectors $\{\alpha_m\}$ for $d=7,\dots,100$ are archived in \texttt{certs/kls\_cert.json}.
+
+\begin{table}[h]
+\centering
+\caption{Exact rational parameters of the Block~1 cubic inverse barriers $U_d(v) = (1-v)(p_0 + p_1 v + p_2 v^2)$ on $[t_{\min}^2, 1]$ ($t_u = 3/4$ for all four degrees).}
+\label{tab:block1-params}
+\footnotesize
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$d$ & $K_d$ & $\beta$ & $t_{\min}$ & $p_0$ & $p_1$ & $p_2$ \\
+\midrule
+$3$ & $601/40$ & $53/100$ & $143/200$ & $41/250$ & $4363/1250$ & $3771/10000$ \\
+$4$ & $167/10$ & $13/25$ & $29/40$ & $23/200$ & $34049/10000$ & $1849/2500$ \\
+$5$ & $89/5$ & $13/25$ & $37/50$ & $847/10000$ & $2066/625$ & $132/125$ \\
+$6$ & $37/2$ & $13/25$ & $149/200$ & $827/10000$ & $15837/5000$ & $3309/2500$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Exact Block~2a step ratios $K_7,\dots,K_{75}$ (in degree order):}
+\begin{quote}\raggedright\footnotesize\ttfamily
+1809/100, 1829/100, 1809/100, 901/50, 363/20, 907/50, 1811/100, 452/25, 901/50,
+1799/100, 899/50, 893/50, 447/25, 447/25, 447/25, 447/25, 1787/100, 1787/100,
+1787/100, 893/50, 1787/100, 893/50, 893/50, 893/50, 893/50, 893/50, 893/50,
+893/50, 893/50, 357/20, 357/20, 357/20, 357/20, 446/25, 357/20, 446/25, 357/20,
+446/25, 446/25, 446/25, 357/20, 446/25, 446/25, 446/25, 446/25, 446/25, 446/25,
+446/25, 446/25, 446/25, 446/25, 446/25, 357/20, 446/25, 446/25, 446/25, 446/25,
+446/25, 446/25, 357/20, 446/25, 446/25, 446/25, 446/25, 357/20, 446/25, 446/25,
+446/25, 357/20.
+\end{quote}
+For $d\ge 76$, $c_d^2 = \frac{71}{40}(\frac{448}{25})^{d-2}$ identically.
+
+\noindent\textbf{Exact tight-margin checks in Blocks~3 and~4:}
+\begin{itemize}
+  \item Block~3 radical enclosure: $C_{\mathrm{tail}}/K_{\mathrm{tail}} = \frac{71/40}{448/25} = \frac{355}{3584}$, whereas $r_{\mathrm{base}}^2 = \left(\frac{31472423}{10^8}\right)^2$, satisfying $31472423^2 \cdot 3584 - 355 \cdot 10^{16} = 59615489536 > 0$.
+  \item Block~4 KLS enclosure: $\frac{355}{113}\cdot\frac{83}{4} = \frac{29465}{452}$, whereas $\left(\frac{1009239}{125000}\right)^2$ satisfies $1009239^2 \cdot 452 - 29465 \cdot 125000^2 = 13322692 > 0$.
+\end{itemize}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
