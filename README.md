@@ -5,7 +5,7 @@
 
 Exact-$\mathbb{Q}$ certificate, AST-audited zero-float verifier, adversarial test suite, and standalone `Init`-only Lean 4.36.0 formalization for:
 
-> **Lluis Eriksson**, *Multi-Degree Telescoping Perspective Barriers and Improved Explicit Poincaré and KLS Constants for Isotropic Log-Concave Measures*, AIRR.SCIENCE `ARR-2026-Z9SJPBNSP8KHVHKE` (2026).
+> **Lluis Eriksson**, *Multi-Degree Telescoping Perspective Barriers and Improved Explicit Poincaré and KLS Constants for Isotropic Log-Concave Measures*, AIRR.SCIENCE `ARR-2026-1WXPDHEAB28E0TKH` (2026).
 
 ## Headline Certified Bounds
 
